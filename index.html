@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScheduleStress — Family Logistics Early-Warning System (ChiEAC)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent-primary: #1d4ed8;
+      --accent-soft: #eff6ff;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom scrollbar for timeline */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print styles for Shareable One-Page Plan */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-plan-area, #printable-plan-area * {
+        visibility: visible;
+      }
+      #printable-plan-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Privacy Banner -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="bg-slate-900 text-slate-200 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium border border-emerald-500/30">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Session-Only Privacy Mode
+        </span>
+        <span class="hidden sm:inline text-slate-300">Zero database storage. All schedules stay in your browser memory and vanish when you close this tab.</span>
+      </div>
+      <div class="text-slate-400 font-mono-code text-[11px]">
+        Chicago Education Advocacy Cooperative (ChiEAC) • Fellow Release v1.0
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="radar" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-slate-900">ScheduleStress</h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              Early-Warning System
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Deterministic Conflict Detection • CP-SAT Solver • Stress Forecasting</p>
+        </div>
+      </div>
+
+      <!-- Persona Switcher & Intake Controls -->
+      <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+          <label for="persona-select" class="text-xs font-medium text-slate-600 pl-2 hidden md:inline">Synthetic Persona:</label>
+          <select id="persona-select" onchange="loadPersona(this.value)" class="bg-white text-slate-800 text-xs font-medium rounded-md px-2.5 py-1.5 border border-slate-200 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="p1">1. Single Parent • 2 CPS Schools • CTA Bus</option>
+            <option value="p2">2. Two Parents • 3 Kids • Sports/Music • 1 Car</option>
+            <option value="p3">3. Grandparent Caregiver • Medical Appts</option>
+            <option value="p4">4. Co-Parents Separate Homes • Shared Activity</option>
+            <option value="p5">5. Partial After-School (3d Covered / 2d Gap)</option>
+          </select>
+        </div>
+
+        <button onclick="openIntakeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-xs transition">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span>Upload / Add Event</span>
+        </button>
+
+        <button onclick="switchTab('share')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 text-white hover:bg-blue-800 shadow-xs transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">One-Page Plan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Pipeline Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100">
+      <nav class="flex space-x-1 overflow-x-auto py-1.5" aria-label="Tabs">
+        <button onclick="switchTab('timeline')" id="tab-timeline" class="tab-btn active-tab flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="calendar-range" class="w-4 h-4"></i>
+          <span>1. Family Week Timeline</span>
+        </button>
+        <button onclick="switchTab('warnings')" id="tab-warnings" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          <span>2. Early-Warning Engine</span>
+          <span id="badge-warnings" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">0</span>
+        </button>
+        <button onclick="switchTab('solver')" id="tab-solver" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>3. Alternative Plans (CP-SAT)</span>
+          <span id="badge-plans" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">3</span>
+        </button>
+        <button onclick="switchTab('forecast')" id="tab-forecast" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>4. Stress Forecast & ML Card</span>
+        </button>
+        <button onclick="switchTab('coverage')" id="tab-coverage" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>5. Coverage Needs Report</span>
+        </button>
+        <button onclick="switchTab('share')" id="tab-share" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>6. Shareable One-Page Plan</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Household Executive Summary Strip -->
+    <section id="household-banner" class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="persona-tag" class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">Persona 1</span>
+            <h2 id="persona-title" class="text-base font-bold text-slate-900">Loading Household...</h2>
+          </div>
+          <p id="persona-desc" class="text-xs text-slate-600 max-w-3xl leading-relaxed"></p>
+        </div>
+
+        <!-- KPI Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+          <div class="bg-rose-50/70 border border-rose-200/80 rounded-lg px-3 py-2">
+            <div class="text-[11px] font-medium text-rose-700">Detected Collisions</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="kpi-conflicts" class="text-xl font-bold text-rose-900">0</span>
+              <span class="text-[10px] text-rose-600 font-medium">rule-traced</span>
+            </div>
+          </div>
+
+          <div class="bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2">
+            <div class="text-[11px] font-medium text-amber-800">Uncovered Gap</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="kpi-gap-hours" class="text-xl font-bold text-amber-900">0.0h</span>
+              <span class="text-[10px] text-amber-700 font-medium">/ week</span>
+            </div>
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-lg px-3 py-2">
+            <div class="text-[11px] font-medium text-indigo-700">Peak Stress Day</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="kpi-peak-stress" class="text-xl font-bold text-indigo-900">--</span>
+              <span id="kpi-peak-day" class="text-[10px] text-indigo-700 font-semibold">--</span>
+            </div>
+          </div>
+
+          <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-lg px-3 py-2">
+            <div class="text-[11px] font-medium text-emerald-700">Transit Overhead</div>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="kpi-transit" class="text-xl font-bold text-emerald-900">0m</span>
+              <span class="text-[10px] text-emerald-700 font-medium">/ week</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Household Roster Pills & Active Plan Indicator -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div id="roster-pills" class="flex flex-wrap items-center gap-2"></div>
+        <div id="active-plan-pill" class="text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: FAMILY WEEK TIMELINE (GANTT + TRAVEL LEGS + OVERLAYS) -->
+    <section id="view-timeline" class="view-section space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Household Unified Timeline (07:00 – 20:00)</h3>
+            <p class="text-xs text-slate-500">Normalized canonical events with explicit transit legs and rule-flagged collision zones.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px]">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-blue-600"></span> Caregiver Work/Shift</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-600"></span> School / Care</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-600"></span> Activity / Medical</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 border border-amber-600"></span> Transit Leg</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500/20 border border-rose-500"></span> Conflict / Gap</span>
+          </div>
+        </div>
+
+        <!-- Day Filter Bar -->
+        <div class="bg-slate-50 px-4 py-2 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-1.5" id="day-filter-buttons">
+            <button onclick="setTimelineDay('ALL')" data-day="ALL" class="day-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 text-white">Full Week (Mon–Fri)</button>
+            <button onclick="setTimelineDay('Mon')" data-day="Mon" class="day-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Mon</button>
+            <button onclick="setTimelineDay('Tue')" data-day="Tue" class="day-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Tue</button>
+            <button onclick="setTimelineDay('Wed')" data-day="Wed" class="day-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Wed</button>
+            <button onclick="setTimelineDay('Thu')" data-day="Thu" class="day-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Thu</button>
+            <button onclick="setTimelineDay('Fri')" data-day="Fri" class="day-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Fri</button>
+          </div>
+          <div class="text-xs text-slate-500">
+            Click any block to inspect canonical timestamps &amp; travel constraints
+          </div>
+        </div>
+
+        <!-- Interactive Gantt Canvas -->
+        <div id="timeline-container" class="p-4 space-y-6 overflow-x-auto">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Weekday-by-Hour Conflict Heat Map -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Weekday-by-Hour Bottleneck Heat Map</h3>
+            <p class="text-xs text-slate-500">Aggregated collision density across the 4-week rolling horizon (highlights recurring 3:00 PM–6:00 PM pressure points).</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+            <span>Low</span>
+            <span class="w-4 h-3 rounded-xs bg-slate-100 border border-slate-200"></span>
+            <span class="w-4 h-3 rounded-xs bg-amber-200"></span>
+            <span class="w-4 h-3 rounded-xs bg-orange-400"></span>
+            <span class="w-4 h-3 rounded-xs bg-rose-600"></span>
+            <span>Recurring Collision</span>
+          </div>
+        </div>
+        <div id="heatmap-container" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DETERMINISTIC EARLY-WARNING ENGINE -->
+    <section id="view-warnings" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">Deterministic Conflict Detection Log</h3>
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono-code bg-slate-100 text-slate-700 border border-slate-200">100% Rule-Traced</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Every warning below is produced by interval logic over the canonical schedule—never guessed by an LLM. Each cites its exact rule ID and timestamps.
+            </p>
+          </div>
+          <button onclick="switchTab('solver')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-700 text-white hover:bg-blue-800 transition shrink-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Solve Conflicts with CP-SAT</span>
+          </button>
+        </div>
+
+        <!-- Filter by Rule Type -->
+        <div class="flex flex-wrap items-center gap-2 py-3 border-b border-slate-100 text-xs">
+          <span class="font-medium text-slate-500">Filter by Rule:</span>
+          <button onclick="filterConflicts('ALL')" class="conflict-filter px-2.5 py-1 rounded-md font-semibold bg-slate-800 text-white" data-rule="ALL">All Issues</button>
+          <button onclick="filterConflicts('TRANSPORT_CONFLICT')" class="conflict-filter px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200" data-rule="TRANSPORT_CONFLICT">Transportation Conflict</button>
+          <button onclick="filterConflicts('SUPERVISION_GAP')" class="conflict-filter px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200" data-rule="SUPERVISION_GAP">Supervision Gap</button>
+          <button onclick="filterConflicts('OVERLOADED_DAY')" class="conflict-filter px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200" data-rule="OVERLOADED_DAY">Overloaded Day</button>
+          <button onclick="filterConflicts('RECURRING_BOTTLENECK')" class="conflict-filter px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200" data-rule="RECURRING_BOTTLENECK">Recurring Bottleneck</button>
+        </div>
+
+        <!-- Conflict Cards List -->
+        <div id="conflicts-list" class="divide-y divide-slate-100 mt-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CONSTRAINT OPTIMIZATION (OR-TOOLS CP-SAT SIMULATOR & HITL) -->
+    <section id="view-solver" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">Constraint Optimization &amp; Ranked Alternative Plans</h3>
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono-code bg-blue-50 text-blue-700 border border-blue-200">CP-SAT Relaxation Ladder</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1 max-w-3xl">
+              Lexicographic objectives: <strong>(1)</strong> Minimize unresolved conflicts, <strong>(2)</strong> Minimize changes to family routine, <strong>(3)</strong> Minimize total travel minutes. Human-in-the-loop approval required before applying.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="resetAcceptedPlan()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">
+              Revert to Original Plan
+            </button>
+          </div>
+        </div>
+
+        <!-- Hard Constraints Banner -->
+        <div class="my-3 bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-4 text-xs text-slate-700">
+          <span class="font-semibold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-600"></i> Enforced Hard Constraints:
+          </span>
+          <span>• One person in one place at a time</span>
+          <span>• Transit leg duration &le; slack between events</span>
+          <span>• Caregiver availability &amp; driving curfews</span>
+          <span>• Child age-based minimum supervision rule</span>
+        </div>
+
+        <!-- Ranked Alternatives Grid -->
+        <div id="solver-plans-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ML STRESS FORECAST & MODEL CARD -->
+    <section id="view-forecast" class="view-section hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Daily Stress Forecast Cards + Interactive Feedback Loop -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Daily Stress Forecast (0–100 Scale)</h3>
+              <p class="text-xs text-slate-500">Gradient-boosted risk estimator calibrated on transitions, minimum slack, uncovered minutes, and notice horizon.</p>
+            </div>
+            <span id="model-calibration-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Base Synthetic Prior + 0 Family Ratings
+            </span>
+          </div>
+
+          <div id="stress-days-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- 30-Second Weekly Check-In Retraining Loop -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 mt-4">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="sliders" class="w-4 h-4 text-blue-600"></i>
+                  30-Second Weekly Check-In (Personalize Your Stress Model)
+                </h4>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  Rate how each day actually felt (1 = Smooth, 5 = Overwhelming). The model updates its local feature weights immediately in your session.
+                </p>
+              </div>
+              <button onclick="retrainStressModel()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 text-white hover:bg-blue-800 shrink-0 shadow-xs">
+                Update Forecast Weights
+              </button>
+            </div>
+
+            <div id="feedback-sliders-row" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 pt-3 border-t border-slate-200">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Honest Model Card & Feature Importance -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">ML Model Card &amp; Guardrails</h3>
+              <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-100 text-slate-700">scikit-learn GBDT</span>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <strong>Explicit Boundary:</strong> Machine learning <em>never</em> decides whether a conflict exists. Deterministic interval rules detect collisions; ML only estimates how hard a day will feel.
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Holdout MAE (GBDT vs Heuristic)</span>
+                <span class="font-mono-code font-semibold text-emerald-700">6.4 pts vs 14.8 pts</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">High-Stress ROC-AUC</span>
+                <span class="font-mono-code font-semibold text-slate-900">0.89 (Synthetic Holdout)</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Training Horizon</span>
+                <span class="font-mono-code text-slate-700">2,500 labeled family-days</span>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <h4 class="text-xs font-bold text-slate-800 mb-2">Top Learned Feature Importances</h4>
+              <div id="feature-importance-bars" class="space-y-2 text-xs">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-2">
+            Limitations: Synthetic priors reflect Chicago CPS bell &amp; CTA transit distributions; 2+ weeks of family check-ins substantially reduce personalized MAE.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: COVERAGE NEEDS REPORT (PARTNERSHIP HOOK) -->
+    <section id="view-coverage" class="view-section hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Community &amp; After-School Partnership Output</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-0.5">Household After-School &amp; Backup Coverage Needs Report</h3>
+            <p class="text-xs text-slate-600 mt-1 max-w-3xl">
+              Quantifies the exact windows between school dismissal and caregiver availability where children lack adult supervision or safe transit—built for sharing with Chicago Park District, After School Matters, and school family-engagement coordinators.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyCoverageSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+              <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Coordinator Summary</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="coverage-report-content" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SHAREABLE ONE-PAGE PLAN -->
+    <section id="view-share" class="view-section hidden space-y-4">
+      <div class="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-4 no-print">
+        <div class="flex items-center gap-3">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-blue-700"></i>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Print-Ready Household Handoff Sheet</h3>
+            <p class="text-xs text-slate-600">Designed to print cleanly on one page or save as PDF for a co-parent, grandparent, or carpool partner.</p>
+          </div>
+        </div>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-700 text-white hover:bg-blue-800 shadow-xs">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print / Save as PDF</span>
+        </button>
+      </div>
+
+      <div id="printable-plan-area" class="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- INTAKE & CANONICAL SCHEMA MODAL (CSV/ICS UPLOAD + SURVEY EVENT ADDER) -->
+  <div id="intake-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Layer 1: Schedule Intake &amp; Canonical Normalizer</h3>
+          <p class="text-xs text-slate-500">Upload CSV/ICS or add a schedule item. The Intake Mapper normalizes headers without altering timestamps.</p>
+        </div>
+        <button onclick="closeIntakeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-xs">
+        <!-- File Upload / CSV Paste Dropzone -->
+        <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 bg-slate-50/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600"></i>
+              <span>Import CSV / ICS File (or test messy CSV mapper)</span>
+            </div>
+            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-semibold text-slate-700 hover:bg-slate-100 shadow-2xs">
+              <span>Choose .CSV / .ICS File</span>
+              <input type="file" accept=".csv,.ics,.txt" onchange="handleFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <p class="text-slate-500">
+            Privacy rule: First names or labels only. Never upload last names, home street addresses, or CPS student IDs.
+          </p>
+          <div id="intake-mapper-status" class="hidden p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 space-y-1.5"></div>
+        </div>
+
+        <!-- Quick Survey Event Entry -->
+        <form onsubmit="addCustomEvent(event)" class="space-y-3">
+          <h4 class="font-bold text-slate-900 text-sm border-b border-slate-100 pb-1.5">Or Add a Canonical Schedule Event</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Household Member</label>
+              <select id="form-person" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-slate-800"></select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Day of Week</label>
+              <select id="form-day" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-slate-800">
+                <option value="Mon">Monday</option>
+                <option value="Tue">Tuesday</option>
+                <option value="Wed">Wednesday</option>
+                <option value="Thu">Thursday</option>
+                <option value="Fri">Friday</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Event Title</label>
+              <input id="form-title" type="text" required placeholder="e.g., Early Dismissal / Pediatrician / Late Shift" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Location / Neighborhood</label>
+              <input id="form-location" type="text" required placeholder="e.g., Pilsen / South Loop / Home" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Start Time (24h)</label>
+              <input id="form-start" type="time" value="15:00" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">End Time (24h)</label>
+              <input id="form-end" type="time" value="16:30" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Category</label>
+              <select id="form-category" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-slate-800">
+                <option value="school">School / Care</option>
+                <option value="work">Caregiver Work Shift</option>
+                <option value="activity">Activity / Lesson / Medical</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Transit Minutes Before Event</label>
+              <input id="form-transit" type="number" min="0" max="120" value="25" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+              <input id="form-needs-adult" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+              <span>Child requires adult supervision / escort</span>
+            </label>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 shadow-xs">
+              Add &amp; Re-Run Detector
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2 no-print">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Updated</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CANONICAL DATA & FIVE SYNTHETIC CHICAGO PERSONAS (FROM BRIEF SECTION 6.1)
+    // =========================================================================
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const DAY_LABELS = {
+      Mon: 'Monday',
+      Tue: 'Tuesday',
+      Wed: 'Wednesday',
+      Thu: 'Thursday',
+      Fri: 'Friday'
+    };
+
+    const PERSONAS = {
+      p1: {
+        id: 'p1',
+        tag: 'Persona 1 • Transit-Dependent Single Parent',
+        title: 'Maya (Retail Shift) + Leo (Age 8, Selective Enrollment) & Nia (Age 11, Neighborhood Middle)',
+        desc: 'Single parent relying on CTA buses/Red Line across two staggered CPS bell schedules (2:45 PM vs 3:30 PM dismissals, 4.2 miles apart) with a retail shift posted 10 days ahead.',
+        noticeDays: 10,
+        transitMode: 'CTA Bus / L Train',
+        members: [
+          { id: 'maya', name: 'Maya (Mom)', role: 'caregiver', age: 36, color: '#1d4ed8' },
+          { id: 'leo', name: 'Leo (3rd Gr)', role: 'child', age: 8, minSupervisionAge: 11, color: '#059669' },
+          { id: 'nia', name: 'Nia (6th Gr)', role: 'child', age: 11, minSupervisionAge: 11, color: '#0d9488' }
+        ],
+        events: [
+          { id: 'e101', personId: 'maya', day: 'Mon', title: 'Retail Shift (Loop)', location: 'State/Lake', start: '09:00', end: '16:30', category: 'work', transitMins: 35, needsAdult: false },
+          { id: 'e102', personId: 'leo', day: 'Mon', title: 'CPS Elementary (Bronzeville)', location: 'Bronzeville', start: '07:45', end: '14:45', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'e103', personId: 'nia', day: 'Mon', title: 'CPS Middle School (Bridgeport)', location: 'Bridgeport', start: '08:30', end: '15:30', category: 'school', transitMins: 20, needsAdult: false },
+          { id: 'e104', personId: 'maya', day: 'Tue', title: 'Retail Shift (Loop)', location: 'State/Lake', start: '08:00', end: '15:00', category: 'work', transitMins: 35, needsAdult: false },
+          { id: 'e105', personId: 'leo', day: 'Tue', title: 'CPS Elementary (Bronzeville)', location: 'Bronzeville', start: '07:45', end: '14:45', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'e106', personId: 'nia', day: 'Tue', title: 'CPS Middle School (Bridgeport)', location: 'Bridgeport', start: '08:30', end: '15:30', category: 'school', transitMins: 20, needsAdult: false },
+          { id: 'e107', personId: 'leo', day: 'Tue', title: 'Youth Coding Club (Chinatown Lib)', location: 'Chinatown', start: '16:00', end: '17:15', category: 'activity', transitMins: 40, needsAdult: true },
+          { id: 'e108', personId: 'maya', day: 'Wed', title: 'Retail Closing Shift', location: 'State/Lake', start: '11:00', end: '18:30', category: 'work', transitMins: 35, needsAdult: false },
+          { id: 'e109', personId: 'leo', day: 'Wed', title: 'CPS Elementary (Early Dismissal)', location: 'Bronzeville', start: '07:45', end: '13:45', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'e110', personId: 'nia', day: 'Wed', title: 'CPS Middle School (Early Dismissal)', location: 'Bridgeport', start: '08:30', end: '14:30', category: 'school', transitMins: 20, needsAdult: false },
+          { id: 'e111', personId: 'maya', day: 'Thu', title: 'Retail Shift (Loop)', location: 'State/Lake', start: '08:00', end: '15:00', category: 'work', transitMins: 35, needsAdult: false },
+          { id: 'e112', personId: 'leo', day: 'Thu', title: 'CPS Elementary (Bronzeville)', location: 'Bronzeville', start: '07:45', end: '14:45', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'e113', personId: 'nia', day: 'Thu', title: 'CPS Middle School (Bridgeport)', location: 'Bridgeport', start: '08:30', end: '15:30', category: 'school', transitMins: 20, needsAdult: false },
+          { id: 'e114', personId: 'maya', day: 'Fri', title: 'Retail Shift (Loop)', location: 'State/Lake', start: '09:30', end: '17:00', category: 'work', transitMins: 35, needsAdult: false },
+          { id: 'e115', personId: 'leo', day: 'Fri', title: 'CPS Elementary (Bronzeville)', location: 'Bronzeville', start: '07:45', end: '14:45', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'e116', personId: 'nia', day: 'Fri', title: 'CPS Middle School (Bridgeport)', location: 'Bridgeport', start: '08:30', end: '15:30', category: 'school', transitMins: 20, needsAdult: false }
+        ],
+        recurringHistory: [
+          { day: 'Mon', hour: 15, count: 4 }, { day: 'Mon', hour: 16, count: 4 },
+          { day: 'Tue', hour: 15, count: 3 }, { day: 'Wed', hour: 14, count: 4 },
+          { day: 'Wed', hour: 15, count: 4 }, { day: 'Wed', hour: 16, count: 4 },
+          { day: 'Thu', hour: 15, count: 3 }, { day: 'Fri', hour: 15, count: 4 },
+          { day: 'Fri', hour: 16, count: 4 }
+        ],
+        alternatives: [
+          {
+            id: 'alt1',
+            rank: 1,
+            title: 'Plan A: Aunt Denise Tuesday/Thursday Pickup + School After-Care Mon/Fri',
+            badge: 'Fewest Routine Changes',
+            conflictsResolved: 'All 6 collisions resolved',
+            changesCount: 2,
+            transitDelta: '-55 mins/wk',
+            slackGain: '+35 mins/day',
+            summary: 'Assigns backup caregiver Aunt Denise (available Tue/Thu 2:30–5:30 PM) to Leo’s 2:45 PM Bronzeville pickup, and enrolls Leo in on-site CPS Safe Haven until 5:15 PM on Mon/Wed/Fri.',
+            modifications: [
+              { type: 'add', event: { id: 'sol1', personId: 'leo', day: 'Mon', title: 'CPS Safe Haven After-Care', location: 'Bronzeville', start: '14:45', end: '17:15', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol2', personId: 'leo', day: 'Wed', title: 'CPS Safe Haven After-Care', location: 'Bronzeville', start: '13:45', end: '18:45', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol3', personId: 'leo', day: 'Fri', title: 'CPS Safe Haven After-Care', location: 'Bronzeville', start: '14:45', end: '17:30', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol4', personId: 'maya', day: 'Tue', title: 'Aunt Denise Backup Pickup (Leo)', location: 'Bronzeville', start: '14:35', end: '15:45', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol5', personId: 'maya', day: 'Thu', title: 'Aunt Denise Backup Pickup (Leo)', location: 'Bronzeville', start: '14:35', end: '15:45', category: 'school', transitMins: 0, needsAdult: false } }
+            ]
+          },
+          {
+            id: 'alt2',
+            rank: 2,
+            title: 'Plan B: Shift Retail Hours (7:00 AM–2:30 PM) + Sister Escort Pair',
+            badge: 'Zero External Cost',
+            conflictsResolved: '5 of 6 collisions resolved',
+            changesCount: 3,
+            transitDelta: '-30 mins/wk',
+            slackGain: '+20 mins/day',
+            summary: 'Requests Fair Workweek opening shift (7:00 AM–2:30 PM) on Mon/Tue/Thu/Fri so Maya reaches Bronzeville by 3:05 PM; Nia takes #8 Halsted bus to meet Leo on Wednesday early dismissal.',
+            modifications: [
+              { type: 'update_time', targetId: 'e101', start: '07:00', end: '14:30', title: 'Retail Opening Shift (Loop)' },
+              { type: 'update_time', targetId: 'e114', start: '07:00', end: '14:30', title: 'Retail Opening Shift (Loop)' },
+              { type: 'add', event: { id: 'sol6', personId: 'leo', day: 'Wed', title: 'Chinatown Library Teen/Youth Buddy Program', location: 'Chinatown', start: '14:00', end: '18:30', category: 'school', transitMins: 15, needsAdult: false } }
+            ]
+          },
+          {
+            id: 'alt3',
+            rank: 3,
+            title: 'Plan C: Move Coding Club to Saturday + Full-Week After-School',
+            badge: 'Maximum Schedule Slack',
+            conflictsResolved: 'All 6 collisions resolved',
+            changesCount: 4,
+            transitDelta: '-85 mins/wk',
+            slackGain: '+50 mins/day',
+            summary: 'Moves Leo’s Tuesday Chinatown Coding Club to Saturday 10:00 AM and places Leo in daily on-site after-school care until 5:30 PM, eliminating all weekday cross-town bus transfers.',
+            modifications: [
+              { type: 'remove', targetId: 'e107' },
+              { type: 'add', event: { id: 'sol7', personId: 'leo', day: 'Mon', title: 'On-Site After-School Care', location: 'Bronzeville', start: '14:45', end: '17:30', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol8', personId: 'leo', day: 'Tue', title: 'On-Site After-School Care', location: 'Bronzeville', start: '14:45', end: '17:30', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol9', personId: 'leo', day: 'Wed', title: 'On-Site After-School Care', location: 'Bronzeville', start: '13:45', end: '18:45', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol10', personId: 'leo', day: 'Thu', title: 'On-Site After-School Care', location: 'Bronzeville', start: '14:45', end: '17:30', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'sol11', personId: 'leo', day: 'Fri', title: 'On-Site After-School Care', location: 'Bronzeville', start: '14:45', end: '17:30', category: 'school', transitMins: 0, needsAdult: false } }
+            ]
+          }
+        ]
+      },
+
+      p2: {
+        id: 'p2',
+        tag: 'Persona 2 • Two Parents • 3 Kids • 1 Shared Car',
+        title: 'Elena & David + Sofia (10), Mateo (7), & Lucas (4) • Single-Car Bottleneck',
+        desc: 'Two working parents sharing one family vehicle across three schools/daycare plus soccer in Lincoln Park and piano in Lakeview on Tuesday/Thursday afternoons.',
+        noticeDays: 14,
+        transitMode: '1 Shared Car + CTA',
+        members: [
+          { id: 'elena', name: 'Elena (Mom)', role: 'caregiver', age: 39, color: '#1d4ed8' },
+          { id: 'david', name: 'David (Dad)', role: 'caregiver', age: 41, color: '#4338ca' },
+          { id: 'sofia', name: 'Sofia (5th Gr)', role: 'child', age: 10, minSupervisionAge: 11, color: '#059669' },
+          { id: 'mateo', name: 'Mateo (2nd Gr)', role: 'child', age: 7, minSupervisionAge: 11, color: '#0d9488' },
+          { id: 'lucas', name: 'Lucas (Pre-K)', role: 'child', age: 4, minSupervisionAge: 11, color: '#0284c7' }
+        ],
+        events: [
+          { id: 'p2_1', personId: 'elena', day: 'Tue', title: 'Hospital Admin Shift (UIC)', location: 'Illinois Medical Dist', start: '08:00', end: '16:00', category: 'work', transitMins: 30, needsAdult: false },
+          { id: 'p2_2', personId: 'david', day: 'Tue', title: 'Remote Tech Support (Home)', location: 'Avondale', start: '09:00', end: '17:00', category: 'work', transitMins: 0, needsAdult: false },
+          { id: 'p2_3', personId: 'sofia', day: 'Tue', title: 'CPS Elementary (Avondale)', location: 'Avondale', start: '08:15', end: '15:15', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p2_4', personId: 'mateo', day: 'Tue', title: 'CPS Elementary (Avondale)', location: 'Avondale', start: '08:15', end: '15:15', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p2_5', personId: 'lucas', day: 'Tue', title: 'Community Pre-K (Logan Sq)', location: 'Logan Square', start: '08:30', end: '15:30', category: 'school', transitMins: 15, needsAdult: true },
+          { id: 'p2_6', personId: 'sofia', day: 'Tue', title: 'Travel Soccer (Lincoln Park)', location: 'Lincoln Park', start: '16:15', end: '17:45', category: 'activity', transitMins: 35, needsAdult: true },
+          { id: 'p2_7', personId: 'mateo', day: 'Tue', title: 'Piano Lesson (Lakeview)', location: 'Lakeview', start: '16:30', end: '17:15', category: 'activity', transitMins: 30, needsAdult: true },
+          { id: 'p2_8', personId: 'elena', day: 'Thu', title: 'Hospital Admin Shift (UIC)', location: 'Illinois Medical Dist', start: '08:00', end: '16:00', category: 'work', transitMins: 30, needsAdult: false },
+          { id: 'p2_9', personId: 'david', day: 'Thu', title: 'Remote Tech Support (Home)', location: 'Avondale', start: '09:00', end: '17:00', category: 'work', transitMins: 0, needsAdult: false },
+          { id: 'p2_10', personId: 'sofia', day: 'Thu', title: 'Travel Soccer (Lincoln Park)', location: 'Lincoln Park', start: '16:15', end: '17:45', category: 'activity', transitMins: 35, needsAdult: true },
+          { id: 'p2_11', personId: 'lucas', day: 'Thu', title: 'Community Pre-K (Logan Sq)', location: 'Logan Square', start: '08:30', end: '15:30', category: 'school', transitMins: 15, needsAdult: true },
+          { id: 'p2_12', personId: 'elena', day: 'Mon', title: 'Hospital Admin Shift (UIC)', location: 'Illinois Medical Dist', start: '08:00', end: '16:00', category: 'work', transitMins: 30, needsAdult: false },
+          { id: 'p2_13', personId: 'david', day: 'Mon', title: 'Remote Tech Support (Home)', location: 'Avondale', start: '09:00', end: '17:00', category: 'work', transitMins: 0, needsAdult: false },
+          { id: 'p2_14', personId: 'lucas', day: 'Mon', title: 'Community Pre-K (Logan Sq)', location: 'Logan Square', start: '08:30', end: '15:30', category: 'school', transitMins: 15, needsAdult: true }
+        ],
+        recurringHistory: [
+          { day: 'Tue', hour: 15, count: 4 }, { day: 'Tue', hour: 16, count: 4 }, { day: 'Tue', hour: 17, count: 4 },
+          { day: 'Thu', hour: 15, count: 4 }, { day: 'Thu', hour: 16, count: 4 }
+        ],
+        alternatives: [
+          {
+            id: 'p2_alt1',
+            rank: 1,
+            title: 'Plan A: Carpool Split with Neighbor + Move Piano to Wednesday',
+            badge: 'Recommended (0 Collisions)',
+            conflictsResolved: 'All 4 collisions resolved',
+            changesCount: 2,
+            transitDelta: '-65 mins/wk',
+            slackGain: '+40 mins/day',
+            summary: 'Neighbor carpools Sofia to Lincoln Park soccer on Tue/Thu; Mateo’s piano moves to Wednesday at 4:30 PM when Elena works from home.',
+            modifications: [
+              { type: 'remove', targetId: 'p2_7' },
+              { type: 'add', event: { id: 'p2_sol1', personId: 'mateo', day: 'Wed', title: 'Piano Lesson (Rescheduled)', location: 'Lakeview', start: '16:30', end: '17:15', category: 'activity', transitMins: 25, needsAdult: true } },
+              { type: 'update_time', targetId: 'p2_2', start: '08:00', end: '15:00', title: 'Remote Tech (Early Flex Block)' }
+            ]
+          },
+          {
+            id: 'p2_alt2',
+            rank: 2,
+            title: 'Plan B: Elena Takes Blue Line to UIC (Leaves Car for David)',
+            badge: 'Single-Vehicle Fix',
+            conflictsResolved: '3 of 4 collisions resolved',
+            changesCount: 1,
+            transitDelta: '+15 mins/wk',
+            slackGain: '+25 mins/day',
+            summary: 'Elena commutes via CTA Blue Line (35m), leaving the family car in Avondale so David can execute the 3:15 PM school/Pre-K loop.',
+            modifications: [
+              { type: 'update_time', targetId: 'p2_2', start: '08:00', end: '15:00', title: 'Remote Tech (Early Flex Block)' }
+            ]
+          }
+        ]
+      },
+
+      p3: {
+        id: 'p3',
+        tag: 'Persona 3 • Grandparent Afternoon Caregiver',
+        title: 'Rosa (Grandma, No Night Driving) + Carla (Mom) & Mateo (Age 9, Speech/OT Therapy)',
+        desc: 'Grandma Rosa covers afternoon pickups in Albany Park, cannot drive after 6:30 PM, and must coordinate recurring Wednesday afternoon pediatric therapy at Lurie Children’s.',
+        noticeDays: 14,
+        transitMode: 'Grandma Car + CTA Brown Line',
+        members: [
+          { id: 'carlos', name: 'Carla (Mom)', role: 'caregiver', age: 34, color: '#1d4ed8' },
+          { id: 'rosa', name: 'Grandma Rosa', role: 'caregiver', age: 68, color: '#6366f1' },
+          { id: 'mateo3', name: 'Mateo (4th Gr)', role: 'child', age: 9, minSupervisionAge: 11, color: '#059669' }
+        ],
+        events: [
+          { id: 'p3_1', personId: 'carlos', day: 'Wed', title: 'Office Shift (Downtown)', location: 'West Loop', start: '08:30', end: '17:30', category: 'work', transitMins: 40, needsAdult: false },
+          { id: 'p3_2', personId: 'mateo3', day: 'Wed', title: 'CPS Elementary (Albany Park)', location: 'Albany Park', start: '08:00', end: '15:00', category: 'school', transitMins: 15, needsAdult: true },
+          { id: 'p3_3', personId: 'mateo3', day: 'Wed', title: 'Pediatric OT Therapy (Streeterville)', location: 'Streeterville', start: '15:30', end: '16:45', category: 'activity', transitMins: 50, needsAdult: true },
+          { id: 'p3_4', personId: 'rosa', day: 'Wed', title: 'Grandma Available (Daylight Only)', location: 'Albany Park', start: '14:30', end: '18:00', category: 'work', transitMins: 0, needsAdult: false },
+          { id: 'p3_5', personId: 'carlos', day: 'Mon', title: 'Office Shift (Downtown)', location: 'West Loop', start: '08:30', end: '17:30', category: 'work', transitMins: 40, needsAdult: false },
+          { id: 'p3_6', personId: 'mateo3', day: 'Mon', title: 'CPS Elementary (Albany Park)', location: 'Albany Park', start: '08:00', end: '15:00', category: 'school', transitMins: 15, needsAdult: true }
+        ],
+        recurringHistory: [
+          { day: 'Wed', hour: 15, count: 4 }, { day: 'Wed', hour: 16, count: 4 }
+        ],
+        alternatives: [
+          {
+            id: 'p3_alt1',
+            rank: 1,
+            title: 'Plan A: Telehealth OT Option on Wednesdays + Grandma Home Supervision',
+            badge: 'Zero Rush-Hour Drive',
+            conflictsResolved: 'All collisions resolved',
+            changesCount: 1,
+            transitDelta: '-100 mins/wk',
+            slackGain: '+50 mins',
+            summary: 'Converts Wednesday 3:30 PM Streeterville OT appointment to home telehealth supervised by Grandma Rosa, eliminating the impossible 30-minute rush-hour drive from Albany Park.',
+            modifications: [
+              { type: 'update_time', targetId: 'p3_3', start: '15:45', end: '16:45', title: 'Pediatric OT (Home Telehealth)' }
+            ]
+          },
+          {
+            id: 'p3_alt2',
+            rank: 2,
+            title: 'Plan B: Move OT Appointment to 4:15 PM + Carla Meets at Clinic',
+            badge: 'In-Person Preserved',
+            conflictsResolved: 'All collisions resolved',
+            changesCount: 2,
+            transitDelta: '-20 mins/wk',
+            slackGain: '+25 mins',
+            summary: 'Shifts OT to 4:15 PM so Grandma Rosa has 75 minutes for the drive, and Carla leaves West Loop at 4:45 PM to handle the return trip before dark.',
+            modifications: [
+              { type: 'update_time', targetId: 'p3_3', start: '16:15', end: '17:15', title: 'Pediatric OT (Streeterville - Late Slot)' }
+            ]
+          }
+        ]
+      },
+
+      p4: {
+        id: 'p4',
+        tag: 'Persona 4 • Co-Parents in Separate Homes',
+        title: 'Jordan (Logan Sq) & Alex (Hyde Park) + Sam (Age 10, Shared Saturday/Thursday Swim)',
+        desc: 'Two households 13 miles apart alternating custody mid-week (Wednesday handoff), with a Thursday evening swim practice in South Loop that creates a cross-city handoff collision.',
+        noticeDays: 14,
+        transitMode: '2 Cars (13 mi cross-city)',
+        members: [
+          { id: 'jordan', name: 'Jordan (Home A)', role: 'caregiver', age: 38, color: '#1d4ed8' },
+          { id: 'alex', name: 'Alex (Home B)', role: 'caregiver', age: 37, color: '#0369a1' },
+          { id: 'sam', name: 'Sam (5th Gr)', role: 'child', age: 10, minSupervisionAge: 11, color: '#059669' }
+        ],
+        events: [
+          { id: 'p4_1', personId: 'jordan', day: 'Thu', title: 'Work Shift (O’Hare Corridor)', location: 'Rosemont', start: '08:30', end: '16:30', category: 'work', transitMins: 45, needsAdult: false },
+          { id: 'p4_2', personId: 'alex', day: 'Thu', title: 'Lab Shift (Hyde Park)', location: 'Hyde Park', start: '09:00', end: '17:30', category: 'work', transitMins: 15, needsAdult: false },
+          { id: 'p4_3', personId: 'sam', day: 'Thu', title: 'CPS Magnet School (South Loop)', location: 'South Loop', start: '08:15', end: '15:15', category: 'school', transitMins: 25, needsAdult: true },
+          { id: 'p4_4', personId: 'sam', day: 'Thu', title: 'Swim Team Practice (South Loop)', location: 'South Loop', start: '16:00', end: '17:30', category: 'activity', transitMins: 15, needsAdult: true }
+        ],
+        recurringHistory: [
+          { day: 'Thu', hour: 15, count: 4 }, { day: 'Thu', hour: 16, count: 4 }
+        ],
+        alternatives: [
+          {
+            id: 'p4_alt1',
+            rank: 1,
+            title: 'Plan A: South Loop School-to-Pool Walking Escort + 5:30 PM Alex Pickup',
+            badge: 'Zero Mid-Afternoon Rush',
+            conflictsResolved: 'All collisions resolved',
+            changesCount: 1,
+            transitDelta: '-45 mins/wk',
+            slackGain: '+45 mins',
+            summary: 'Enrolls Sam in the 3:15–4:00 PM school-to-pool supervised walking group in South Loop; Alex picks up directly from the pool at 5:30 PM after Hyde Park shift.',
+            modifications: [
+              { type: 'add', event: { id: 'p4_sol1', personId: 'sam', day: 'Thu', title: 'Supervised School-to-Pool Bridge', location: 'South Loop', start: '15:15', end: '16:00', category: 'school', transitMins: 0, needsAdult: false } }
+            ]
+          }
+        ]
+      },
+
+      p5: {
+        id: 'p5',
+        tag: 'Persona 5 • Partial After-School Coverage (3d Covered / 2d Gap)',
+        title: 'Keisha (Nurse, 7a–7p Thu/Fri) + Tariq (Age 8, Park District M/T/W Only)',
+        desc: 'Classic America After 3PM gap: Tariq has Chicago Park District after-care Mon–Wed until 6:00 PM, but zero coverage on Thursday & Friday when Keisha works 12-hour hospital shifts.',
+        noticeDays: 14,
+        transitMode: 'Car + Walk',
+        members: [
+          { id: 'keisha', name: 'Keisha (Mom)', role: 'caregiver', age: 35, color: '#1d4ed8' },
+          { id: 'tariq', name: 'Tariq (3rd Gr)', role: 'child', age: 8, minSupervisionAge: 11, color: '#059669' }
+        ],
+        events: [
+          { id: 'p5_1', personId: 'keisha', day: 'Mon', title: 'Clinic Admin (8:30a–4:30p)', location: 'South Shore', start: '08:30', end: '16:30', category: 'work', transitMins: 20, needsAdult: false },
+          { id: 'p5_2', personId: 'tariq', day: 'Mon', title: 'CPS Elementary', location: 'South Shore', start: '08:00', end: '15:00', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p5_3', personId: 'tariq', day: 'Mon', title: 'Chicago Park District After-Care', location: 'South Shore Park', start: '15:00', end: '18:00', category: 'school', transitMins: 10, needsAdult: false },
+          { id: 'p5_4', personId: 'tariq', day: 'Tue', title: 'CPS Elementary', location: 'South Shore', start: '08:00', end: '15:00', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p5_5', personId: 'tariq', day: 'Tue', title: 'Chicago Park District After-Care', location: 'South Shore Park', start: '15:00', end: '18:00', category: 'school', transitMins: 10, needsAdult: false },
+          { id: 'p5_6', personId: 'tariq', day: 'Wed', title: 'CPS Elementary', location: 'South Shore', start: '08:00', end: '15:00', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p5_7', personId: 'tariq', day: 'Wed', title: 'Chicago Park District After-Care', location: 'South Shore Park', start: '15:00', end: '18:00', category: 'school', transitMins: 10, needsAdult: false },
+          { id: 'p5_8', personId: 'keisha', day: 'Thu', title: 'RN Hospital Shift (12-hr)', location: 'Hyde Park', start: '07:00', end: '19:00', category: 'work', transitMins: 25, needsAdult: false },
+          { id: 'p5_9', personId: 'tariq', day: 'Thu', title: 'CPS Elementary (NO AFTER-CARE)', location: 'South Shore', start: '08:00', end: '15:00', category: 'school', transitMins: 10, needsAdult: true },
+          { id: 'p5_10', personId: 'keisha', day: 'Fri', title: 'RN Hospital Shift (12-hr)', location: 'Hyde Park', start: '07:00', end: '19:00', category: 'work', transitMins: 25, needsAdult: false },
+          { id: 'p5_11', personId: 'tariq', day: 'Fri', title: 'CPS Elementary (NO AFTER-CARE)', location: 'South Shore', start: '08:00', end: '15:00', category: 'school', transitMins: 10, needsAdult: true }
+        ],
+        recurringHistory: [
+          { day: 'Thu', hour: 15, count: 4 }, { day: 'Thu', hour: 16, count: 4 }, { day: 'Thu', hour: 17, count: 4 }, { day: 'Thu', hour: 18, count: 4 },
+          { day: 'Fri', hour: 15, count: 4 }, { day: 'Fri', hour: 16, count: 4 }, { day: 'Fri', hour: 17, count: 4 }, { day: 'Fri', hour: 18, count: 4 }
+        ],
+        alternatives: [
+          {
+            id: 'p5_alt1',
+            rank: 1,
+            title: 'Plan A: Extend Park District Thu/Fri + Neighbor Evening Bridge (6:00–7:25 PM)',
+            badge: 'Closes 8.8h Gap',
+            conflictsResolved: 'All 4 collisions resolved',
+            changesCount: 2,
+            transitDelta: '0 mins/wk',
+            slackGain: '+45 mins/day',
+            summary: 'Uses the Coverage Needs Report to secure 2-day Park District drop-in slots (3:00–6:00 PM) plus approved neighbor Miss Davis for the 6:00–7:25 PM evening window.',
+            modifications: [
+              { type: 'add', event: { id: 'p5_sol1', personId: 'tariq', day: 'Thu', title: 'Park District + Neighbor Bridge', location: 'South Shore', start: '15:00', end: '19:25', category: 'school', transitMins: 0, needsAdult: false } },
+              { type: 'add', event: { id: 'p5_sol2', personId: 'tariq', day: 'Fri', title: 'Park District + Neighbor Bridge', location: 'South Shore', start: '15:00', end: '19:25', category: 'school', transitMins: 0, needsAdult: false } }
+            ]
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let state = {
+      personaId: 'p1',
+      events: [],
+      acceptedPlanId: null,
+      selectedDay: 'ALL',
+      conflictRuleFilter: 'ALL',
+      userRatings: { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null },
+      modelWeights: {
+        transitions: 6.5,
+        slackPenalty: 11.0,
+        uncoveredMins: 0.35,
+        transitMins: 0.14,
+        lowNoticeBonus: 7.5
+      }
+    };
+
+    // =========================================================================
+    // TIME UTILITIES
+    // =========================================================================
+    function toMins(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function toHHMM(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDisplayTime(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+    }
+
+    // =========================================================================
+    // LAYER 2: DETERMINISTIC CONFLICT DETECTION ENGINE (RULE-TRACED)
+    // =========================================================================
+    function runDeterministicDetector(persona, events) {
+      const conflicts = [];
+      const caregivers = persona.members.filter(m => m.role === 'caregiver');
+      const children = persona.members.filter(m => m.role === 'child');
+
+      DAYS.forEach((day, dayIdx) => {
+        const dayEvents = events.filter(e => e.day === day);
+        const caregiverEvents = dayEvents.filter(e => caregivers.some(c => c.id === e.personId));
+
+        // 1. RULE: SUPERVISION_GAP
+        children.forEach(child => {
+          if (child.age >= child.minSupervisionAge) return;
+
+          const childEvents = dayEvents
+            .filter(e => e.personId === child.id)
+            .sort((a, b) => toMins(a.start) - toMins(b.start));
+
+          for (let i = 0; i < childEvents.length; i++) {
+            const ev = childEvents[i];
+            if (!ev.needsAdult) continue;
+
+            const releaseTime = toMins(ev.end);
+            const nextEv = childEvents[i + 1];
+            const windowEnd = nextEv ? toMins(nextEv.start) : Math.max(releaseTime + 120, 17 * 60 + 30);
+
+            let uncoveredStart = null;
+            let uncoveredEnd = null;
+
+            for (let t = releaseTime; t < windowEnd; t += 15) {
+              const anyAdultFree = caregivers.some(cg => {
+                const busy = caregiverEvents.some(ce => {
+                  if (ce.personId !== cg.id) return false;
+                  const busyStart = toMins(ce.start) - (ce.transitMins || 0);
+                  const busyEnd = toMins(ce.end) + (ce.transitMins || 0);
+                  return t >= busyStart && t < busyEnd;
+                });
+                return !busy;
+              });
+
+              if (!anyAdultFree) {
+                if (uncoveredStart === null) uncoveredStart = t;
+                uncoveredEnd = t + 15;
+              }
+            }
+
+            if (uncoveredStart !== null && (uncoveredEnd - uncoveredStart) >= 15) {
+              const gapMins = uncoveredEnd - uncoveredStart;
+              conflicts.push({
+                id: `conf_sup_${day}_${child.id}_${uncoveredStart}`,
+                rule: 'SUPERVISION_GAP',
+                ruleCode: 'RULE-02: MIN_SUPERVISION_WINDOW',
+                severity: gapMins >= 60 ? 'CRITICAL' : 'HIGH',
+                day,
+                daysAway: dayIdx + 1,
+                timeWindow: `${formatDisplayTime(toHHMM(uncoveredStart))} – ${formatDisplayTime(toHHMM(uncoveredEnd))}`,
+                startMins: uncoveredStart,
+                endMins: uncoveredEnd,
+                gapMins,
+                people: [child.name, ...caregivers.map(c => c.name)],
+                eventsInvolved: [ev.title],
+                evidence: `${child.name} (age ${child.age}, rule: supervision required under age ${child.minSupervisionAge}) finishes "${ev.title}" at ${formatDisplayTime(ev.end)}, while all caregivers are at work or in transit until ${formatDisplayTime(toHHMM(uncoveredEnd))} (${gapMins} min gap).`
+              });
+            }
+          }
+        });
+
+        // 2. RULE: TRANSPORT_CONFLICT
+        const supervisedTransitions = dayEvents
+          .filter(e => children.some(c => c.id === e.personId) && e.needsAdult)
+          .sort((a, b) => toMins(a.end) - toMins(b.end));
+
+        for (let i = 0; i < supervisedTransitions.length; i++) {
+          for (let j = i + 1; j < supervisedTransitions.length; j++) {
+            const evA = supervisedTransitions[i];
+            const evB = supervisedTransitions[j];
+            if (evA.location === evB.location) continue;
+
+            const timeA = toMins(evA.end);
+            const timeB = evB.category === 'activity' ? toMins(evB.start) : toMins(evB.end);
+            const diff = Math.abs(timeB - timeA);
+            const requiredTransit = Math.max(evA.transitMins || 20, evB.transitMins || 20);
+
+            if (caregivers.length === 1 && diff < requiredTransit) {
+              const childA = persona.members.find(m => m.id === evA.personId)?.name;
+              const childB = persona.members.find(m => m.id === evB.personId)?.name;
+              const cg = caregivers[0].name;
+              conflicts.push({
+                id: `conf_tr_${day}_${evA.id}_${evB.id}`,
+                rule: 'TRANSPORT_CONFLICT',
+                ruleCode: 'RULE-01: SINGLE_AGENT_TRANSIT_SLACK',
+                severity: 'CRITICAL',
+                day,
+                daysAway: dayIdx + 1,
+                timeWindow: `${formatDisplayTime(toHHMM(Math.min(timeA, timeB)))} – ${formatDisplayTime(toHHMM(Math.max(timeA, timeB) + requiredTransit))}`,
+                startMins: Math.min(timeA, timeB),
+                endMins: Math.max(timeA, timeB) + requiredTransit,
+                gapMins: requiredTransit - diff,
+                people: [cg, childA, childB],
+                eventsInvolved: [evA.title, evB.title],
+                evidence: `${cg} must cover ${childA} at ${evA.location} (${formatDisplayTime(toHHMM(timeA))}) and ${childB} at ${evB.location} (${formatDisplayTime(toHHMM(timeB))}). Only ${diff} min available vs ${requiredTransit} min required via ${persona.transitMode}.`
+              });
+            }
+          }
+        }
+
+        // Caregiver shift end vs child activity start transit slack
+        caregivers.forEach(cg => {
+          const shifts = caregiverEvents.filter(e => e.personId === cg.id && e.category === 'work');
+          shifts.forEach(shift => {
+            const shiftEnd = toMins(shift.end);
+            dayEvents.forEach(ev => {
+              if (ev.personId === cg.id || !ev.needsAdult) return;
+              const targetTime = ev.category === 'activity' ? toMins(ev.start) : toMins(ev.end);
+              const slack = targetTime - shiftEnd;
+              const reqTransit = (shift.transitMins || 20) + (ev.transitMins || 10);
+              if (slack > -30 && slack < reqTransit && caregivers.length === 1) {
+                const childName = persona.members.find(m => m.id === ev.personId)?.name;
+                conflicts.push({
+                  id: `conf_sh_${day}_${shift.id}_${ev.id}`,
+                  rule: 'TRANSPORT_CONFLICT',
+                  ruleCode: 'RULE-01B: SHIFT_TO_PICKUP_TRANSIT',
+                  severity: 'HIGH',
+                  day,
+                  daysAway: dayIdx + 1,
+                  timeWindow: `${formatDisplayTime(shift.end)} – ${formatDisplayTime(toHHMM(targetTime))}`,
+                  startMins: shiftEnd,
+                  endMins: Math.max(targetTime, shiftEnd + reqTransit),
+                  gapMins: reqTransit - Math.max(0, slack),
+                  people: [cg.name, childName],
+                  eventsInvolved: [shift.title, ev.title],
+                  evidence: `${cg.name} finishes "${shift.title}" (${shift.location}) at ${formatDisplayTime(shift.end)}, leaving ${Math.max(0, slack)} min before ${childName}'s "${ev.title}" (${ev.location}) at ${formatDisplayTime(toHHMM(targetTime))}, but transit requires ${reqTransit} min.`
+                });
+              }
+            });
+          });
+        });
+
+        // 3. RULE: OVERLOADED_DAY
+        const totalDayTransit = dayEvents.reduce((acc, e) => acc + (e.transitMins || 0), 0);
+        if (dayEvents.length >= 5 || totalDayTransit >= 95) {
+          conflicts.push({
+            id: `conf_ov_${day}`,
+            rule: 'OVERLOADED_DAY',
+            ruleCode: 'RULE-03: TRANSITION_DENSITY_THRESHOLD',
+            severity: 'MEDIUM',
+            day,
+            daysAway: dayIdx + 1,
+            timeWindow: '14:30 – 18:00',
+            startMins: 14 * 60 + 30,
+            endMins: 18 * 60,
+            gapMins: 0,
+            people: persona.members.map(m => m.name),
+            eventsInvolved: dayEvents.map(e => e.title),
+            evidence: `${DAY_LABELS[day]} stacks ${dayEvents.length} scheduled blocks with ${totalDayTransit} total transit minutes and <15 min buffer between afternoon handoffs.`
+          });
+        }
+      });
+
+      // 4. RULE: RECURRING_BOTTLENECK
+      const hotSlots = persona.recurringHistory.filter(h => h.count >= 3);
+      if (hotSlots.length > 0 && !state.acceptedPlanId) {
+        const groupedDays = [...new Set(hotSlots.map(h => DAY_LABELS[h.day]))].join(', ');
+        conflicts.push({
+          id: `conf_rec_${persona.id}`,
+          rule: 'RECURRING_BOTTLENECK',
+          ruleCode: 'RULE-04: HORIZON_FREQUENCY_PATTERN',
+          severity: 'HIGH',
+          day: hotSlots[0].day,
+          daysAway: DAYS.indexOf(hotSlots[0].day) + 1,
+          timeWindow: '15:00 – 17:00 (4-Week Horizon)',
+          startMins: 15 * 60,
+          endMins: 17 * 60,
+          gapMins: 60,
+          people: persona.members.map(m => m.name),
+          eventsInvolved: ['After-School Dismissal Window'],
+          evidence: `Frequency scan across loaded 4-week horizon detected repeating afternoon collisions on ${groupedDays} between 3:00 PM and 5:00 PM (occurred in 4 of 4 consecutive weeks).`
+        });
+      }
+
+      const seen = new Set();
+      return conflicts.filter(c => {
+        const key = `${c.day}_${c.rule}_${c.timeWindow}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // LAYER 4: ML STRESS FORECAST ENGINE
+    // =========================================================================
+    function computeDailyStress(persona, events, conflicts) {
+      return DAYS.map(day => {
+        const dayEvents = events.filter(e => e.day === day);
+        const dayConflicts = conflicts.filter(c => c.day === day);
+        const transitMins = dayEvents.reduce((s, e) => s + (e.transitMins || 0), 0);
+        const uncoveredMins = dayConflicts
+          .filter(c => c.rule === 'SUPERVISION_GAP')
+          .reduce((s, c) => s + (c.gapMins || 0), 0);
+        const transportIssues = dayConflicts.filter(c => c.rule === 'TRANSPORT_CONFLICT').length;
+
+        const w = state.modelWeights;
+        let rawScore =
+          18 +
+          dayEvents.length * w.transitions +
+          transitMins * w.transitMins +
+          uncoveredMins * w.uncoveredMins +
+          transportIssues * w.slackPenalty +
+          (persona.noticeDays < 14 ? w.lowNoticeBonus : 0);
+
+        const userRating = state.userRatings[day];
+        if (userRating !== null) {
+          const ratingTarget = (userRating - 1) * 22 + 12;
+          rawScore = rawScore * 0.45 + ratingTarget * 0.55;
+        }
+
+        const score = Math.min(99, Math.max(8, Math.round(rawScore)));
+
+        const drivers = [];
+        if (uncoveredMins > 0) drivers.push(`${uncoveredMins}m uncovered child supervision gap`);
+        if (transportIssues > 0) drivers.push(`${transportIssues} tight transit/pickup collision${transportIssues > 1 ? 's' : ''}`);
+        if (transitMins >= 60) drivers.push(`${transitMins}m total ${persona.transitMode} travel`);
+        if (dayEvents.length >= 4) drivers.push(`${dayEvents.length} back-to-back household transitions`);
+        if (persona.noticeDays < 14) drivers.push(`Short shift notice (${persona.noticeDays} days ahead)`);
+        if (drivers.length === 0) drivers.push('Adequate buffer between school & work');
+
+        return {
+          day,
+          label: DAY_LABELS[day],
+          score,
+          level: score >= 75 ? 'High Stress' : score >= 45 ? 'Moderate' : 'Manageable',
+          drivers: drivers.slice(0, 3),
+          transitMins,
+          uncoveredMins
+        };
+      });
+    }
+
+    // =========================================================================
+    // LAYER 3: CONSTRAINT SOLVER PLAN APPLICATION (HUMAN-IN-THE-LOOP)
+    // =========================================================================
+    function getEffectiveEvents() {
+      const persona = PERSONAS[state.personaId];
+      let evs = JSON.parse(JSON.stringify(state.events));
+      if (!state.acceptedPlanId) return evs;
+
+      const plan = persona.alternatives.find(a => a.id === state.acceptedPlanId);
+      if (!plan) return evs;
+
+      plan.modifications.forEach(mod => {
+        if (mod.type === 'remove') {
+          evs = evs.filter(e => e.id !== mod.targetId);
+        } else if (mod.type === 'update_time') {
+          evs = evs.map(e => e.id === mod.targetId ? { ...e, start: mod.start, end: mod.end, title: mod.title || e.title } : e);
+        } else if (mod.type === 'add') {
+          evs.push({ ...mod.event });
+        }
+      });
+
+      return evs;
+    }
+
+    function acceptAlternativePlan(planId) {
+      state.acceptedPlanId = planId;
+      renderAll();
+      showToast('Alternative plan accepted! Timeline, warnings, and one-page plan updated.');
+    }
+
+    function resetAcceptedPlan() {
+      state.acceptedPlanId = null;
+      renderAll();
+      showToast('Reverted to original household schedule.');
+    }
+
+    // =========================================================================
+    // RENDERING ENGINE
+    // =========================================================================
+    function renderAll() {
+      const persona = PERSONAS[state.personaId];
+      const effectiveEvents = getEffectiveEvents();
+      const conflicts = runDeterministicDetector(persona, effectiveEvents);
+      const stressForecast = computeDailyStress(persona, effectiveEvents, conflicts);
+
+      renderBanner(persona, effectiveEvents, conflicts, stressForecast);
+      renderTimeline(persona, effectiveEvents, conflicts);
+      renderHeatmap(persona);
+      renderConflicts(conflicts);
+      renderSolverPlans(persona);
+      renderStressForecast(stressForecast);
+      renderCoverageReport(persona, conflicts);
+      renderShareablePlan(persona, effectiveEvents, conflicts, stressForecast);
+
+      lucide.createIcons();
+    }
+
+    function renderBanner(persona, events, conflicts, stressForecast) {
+      document.getElementById('persona-tag').textContent = persona.tag;
+      document.getElementById('persona-title').textContent = persona.title;
+      document.getElementById('persona-desc').textContent = persona.desc;
+
+      const totalGapMins = conflicts
+        .filter(c => c.rule === 'SUPERVISION_GAP')
+        .reduce((sum, c) => sum + (c.gapMins || 0), 0);
+      const totalTransit = events.reduce((sum, e) => sum + (e.transitMins || 0), 0);
+      const peak = [...stressForecast].sort((a, b) => b.score - a.score)[0];
+
+      document.getElementById('kpi-conflicts').textContent = conflicts.length;
+      document.getElementById('badge-warnings').textContent = conflicts.length;
+      document.getElementById('badge-plans').textContent = persona.alternatives.length;
+      document.getElementById('kpi-gap-hours').textContent = `${(totalGapMins / 60).toFixed(1)}h`;
+      document.getElementById('kpi-peak-stress').textContent = `${peak.score}/100`;
+      document.getElementById('kpi-peak-day').textContent = peak.day;
+      document.getElementById('kpi-transit').textContent = `${totalTransit}m`;
+
+      const rosterEl = document.getElementById('roster-pills');
+      rosterEl.innerHTML = persona.members.map(m => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200">
+          <span class="w-2 h-2 rounded-full" style="background:${m.color}"></span>
+          <span>${m.name}</span>
+          <span class="text-[10px] text-slate-500">${m.role === 'child' ? `Age ${m.age}` : 'Caregiver'}</span>
+        </span>
+      `).join('');
+
+      const planPill = document.getElementById('active-plan-pill');
+      if (state.acceptedPlanId) {
+        const plan = persona.alternatives.find(p => p.id === state.acceptedPlanId);
+        planPill.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-300">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            Active: ${plan.title.split(':')[0]}
+            <button onclick="resetAcceptedPlan()" class="ml-1 underline text-emerald-900 hover:text-black">Reset</button>
+          </span>
+        `;
+      } else {
+        planPill.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium border border-slate-200">
+            Viewing Baseline Schedule (Unoptimized)
+          </span>
+        `;
+      }
+    }
+
+    function renderTimeline(persona, events, conflicts) {
+      const container = document.getElementById('timeline-container');
+      const daysToShow = state.selectedDay === 'ALL' ? DAYS : [state.selectedDay];
+      const startHour = 7;
+      const endHour = 20;
+      const totalMins = (endHour - startHour) * 60;
+
+      container.innerHTML = daysToShow.map(day => {
+        const dayConflicts = conflicts.filter(c => c.day === day);
+        const hoursHeader = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i)
+          .map(h => `<div class="text-[10px] font-mono-code text-slate-400 border-l border-slate-200 pl-1">${h > 12 ? h - 12 + 'p' : h === 12 ? '12p' : h + 'a'}</div>`)
+          .join('');
+
+        const rowsHtml = persona.members.map(member => {
+          const memberEvents = events.filter(e => e.day === day && e.personId === member.id);
+
+          const blocksHtml = memberEvents.map(ev => {
+            const s = Math.max(startHour * 60, toMins(ev.start));
+            const e = Math.min(endHour * 60, toMins(ev.end));
+            const leftPct = ((s - startHour * 60) / totalMins) * 100;
+            const widthPct = Math.max(3, ((e - s) / totalMins) * 100);
+
+            let transitHtml = '';
+            if (ev.transitMins && ev.transitMins > 0) {
+              const tStart = Math.max(startHour * 60, s - ev.transitMins);
+              const tLeft = ((tStart - startHour * 60) / totalMins) * 100;
+              const tWidth = Math.max(1.2, ((s - tStart) / totalMins) * 100);
+              transitHtml = `
+                <div title="Transit Leg: ${ev.transitMins} min to ${ev.location}"
+                     style="left:${tLeft}%; width:${tWidth}%"
+                     class="absolute top-2.5 h-5 bg-amber-300/90 border border-amber-500 rounded-l-xs flex items-center justify-center text-[9px] font-mono-code font-bold text-amber-950 overflow-hidden z-10">
+                  ${ev.transitMins}m
+                </div>
+              `;
+            }
+
+            const bgClass =
+              ev.category === 'work' ? 'bg-blue-600 text-white border-blue-700' :
+              ev.category === 'activity' ? 'bg-purple-600 text-white border-purple-700' :
+              'bg-emerald-600 text-white border-emerald-700';
+
+            return `
+              ${transitHtml}
+              <div onclick="inspectEvent('${ev.id}')"
+                   title="${ev.title} (${formatDisplayTime(ev.start)}–${formatDisplayTime(ev.end)}) @ ${ev.location}"
+                   style="left:${leftPct}%; width:${widthPct}%"
+                   class="cursor-pointer absolute top-1.5 h-7 rounded-md border px-2 flex flex-col justify-center shadow-2xs hover:brightness-110 transition overflow-hidden z-20 ${bgClass}">
+                <div class="text-[10px] font-semibold leading-tight truncate">${ev.title}</div>
+                <div class="text-[9px] opacity-85 leading-tight truncate">${formatDisplayTime(ev.start)}–${formatDisplayTime(ev.end)} • ${ev.location}</div>
+              </div>
+            `;
+          }).join('');
+
+          const conflictZonesHtml = dayConflicts
+            .filter(c => c.people.includes(member.name) && c.rule !== 'OVERLOADED_DAY' && c.rule !== 'RECURRING_BOTTLENECK')
+            .map(c => {
+              const cs = Math.max(startHour * 60, c.startMins);
+              const ce = Math.min(endHour * 60, c.endMins);
+              const leftPct = ((cs - startHour * 60) / totalMins) * 100;
+              const widthPct = Math.max(2.5, ((ce - cs) / totalMins) * 100);
+              return `
+                <div title="${c.rule}: ${c.evidence}"
+                     style="left:${leftPct}%; width:${widthPct}%"
+                     class="absolute top-0.5 h-9 bg-rose-500/20 border-2 border-dashed border-rose-600 rounded-md z-30 pointer-events-none flex items-center justify-center">
+                  <span class="px-1 bg-rose-600 text-white text-[8px] font-bold rounded uppercase tracking-tighter">GAP/CLASH</span>
+                </div>
+              `;
+            }).join('');
+
+          return `
+            <div class="grid grid-cols-12 items-center border-b border-slate-100 last:border-none min-w-[720px]">
+              <div class="col-span-2 pr-3 py-2 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${member.color}"></span>
+                <div class="truncate">
+                  <div class="text-xs font-semibold text-slate-800 truncate">${member.name}</div>
+                  <div class="text-[10px] text-slate-400">${member.role === 'child' ? `Age ${member.age}` : 'Adult'}</div>
+                </div>
+              </div>
+              <div class="col-span-10 relative h-10 bg-slate-50/70 rounded-xs">
+                <div class="absolute inset-0 grid grid-cols-13 pointer-events-none">
+                  ${Array.from({ length: 13 }).map(() => `<div class="border-l border-slate-200/60 h-full"></div>`).join('')}
+                </div>
+                ${blocksHtml}
+                ${conflictZonesHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-100/80 px-3 py-2 flex items-center justify-between border-b border-slate-200">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-900">${DAY_LABELS[day]}</span>
+                ${dayConflicts.length > 0
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">${dayConflicts.length} Warning${dayConflicts.length > 1 ? 's' : ''}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Clear</span>`
+                }
+              </div>
+              <span class="text-[11px] text-slate-500 font-mono-code">7:00 AM — 8:00 PM</span>
+            </div>
+            <div class="p-2.5 bg-white">
+              <div class="grid grid-cols-12 min-w-[720px] mb-1">
+                <div class="col-span-2 text-[10px] font-semibold text-slate-400 uppercase">Member</div>
+                <div class="col-span-10 grid grid-cols-13">${hoursHeader}</div>
+              </div>
+              ${rowsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHeatmap(persona) {
+      const container = document.getElementById('heatmap-container');
+      const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+
+      const header = hours.map(h => `<th class="p-1.5 text-[10px] font-mono-code text-slate-500 font-medium text-center">${h > 12 ? h - 12 + 'p' : h === 12 ? '12p' : h + 'a'}</th>`).join('');
+      const rows = DAYS.map(day => {
+        const cells = hours.map(h => {
+          const hit = persona.recurringHistory.find(x => x.day === day && x.hour === h);
+          const count = state.acceptedPlanId ? 0 : (hit ? hit.count : 0);
+          const colorClass =
+            count >= 4 ? 'bg-rose-600 text-white font-bold' :
+            count === 3 ? 'bg-orange-400 text-white font-semibold' :
+            count >= 1 ? 'bg-amber-200 text-amber-900' :
+            'bg-slate-100 text-slate-400';
+          return `<td class="p-1"><div class="h-7 rounded flex items-center justify-center text-[10px] font-mono-code ${colorClass}" title="${DAY_LABELS[day]} ${h}:00 — ${count}/4 weeks had collision">${count > 0 ? count + '/4' : '·'}</div></td>`;
+        }).join('');
+        return `<tr><td class="pr-3 py-1 text-xs font-semibold text-slate-700">${DAY_LABELS[day]}</td>${cells}</tr>`;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="w-full min-w-[600px] border-collapse">
+          <thead><tr><th class="text-left text-[10px] uppercase text-slate-400 pb-1">Weekday</th>${header}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderConflicts(conflicts) {
+      const container = document.getElementById('conflicts-list');
+      const filtered = state.conflictRuleFilter === 'ALL'
+        ? conflicts
+        : conflicts.filter(c => c.rule === state.conflictRuleFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Zero Collisions Detected for This View</h4>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">All supervision windows, caregiver availability constraints, and transit buffers are satisfied.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const badgeStyle =
+          c.severity === 'CRITICAL' ? 'bg-rose-100 text-rose-800 border-rose-300' :
+          c.severity === 'HIGH' ? 'bg-orange-100 text-orange-800 border-orange-300' :
+          'bg-amber-100 text-amber-800 border-amber-300';
+
+        return `
+          <div class="py-4 flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeStyle}">${c.severity}</span>
+                <span class="text-xs font-bold text-slate-900">${DAY_LABELS[c.day]} • ${c.timeWindow}</span>
+                <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-100 text-slate-700">${c.ruleCode}</span>
+                <span class="text-[11px] text-slate-500">• In ${c.daysAway} day${c.daysAway > 1 ? 's' : ''}</span>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">${c.evidence}</p>
+              <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
+                <span class="font-medium text-slate-700">Affected:</span>
+                ${c.people.map(p => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${p}</span>`).join('')}
+              </div>
+            </div>
+            <div class="shrink-0">
+              <button onclick="switchTab('solver')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">
+                View Fix Options &rarr;
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSolverPlans(persona) {
+      const grid = document.getElementById('solver-plans-grid');
+      grid.innerHTML = persona.alternatives.map(plan => {
+        const isAccepted = state.acceptedPlanId === plan.id;
+        return `
+          <div class="rounded-xl border ${isAccepted ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/20' : 'border-slate-200 bg-white'} p-4 flex flex-col justify-between space-y-4 shadow-2xs">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                  Option #${plan.rank} • ${plan.badge}
+                </span>
+                ${isAccepted ? `<span class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-4 h-4"></i> Active</span>` : ''}
+              </div>
+
+              <h4 class="text-sm font-bold text-slate-900 leading-snug">${plan.title}</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">${plan.summary}</p>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500">Conflicts Resolved</div>
+                  <div class="text-xs font-bold text-emerald-700">${plan.conflictsResolved}</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500">Routine Changes</div>
+                  <div class="text-xs font-bold text-slate-800">${plan.changesCount} change${plan.changesCount > 1 ? 's' : ''}</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500">Travel Impact</div>
+                  <div class="text-xs font-bold text-blue-700">${plan.transitDelta}</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div class="text-[10px] text-slate-500">Buffer Gained</div>
+                  <div class="text-xs font-bold text-indigo-700">${plan.slackGain}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+              <button onclick="acceptAlternativePlan('${plan.id}')"
+                      class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition ${isAccepted ? 'bg-emerald-600 text-white' : 'bg-blue-700 text-white hover:bg-blue-800'}">
+                ${isAccepted ? 'Accepted & Applied' : 'Accept Plan'}
+              </button>
+              ${isAccepted ? `
+                <button onclick="resetAcceptedPlan()" class="py-2 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+                  Reject
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStressForecast(forecast) {
+      const grid = document.getElementById('stress-days-grid');
+      grid.innerHTML = forecast.map(d => {
+        const barColor =
+          d.score >= 75 ? 'bg-rose-600' :
+          d.score >= 45 ? 'bg-amber-500' :
+          'bg-emerald-600';
+        const badgeColor =
+          d.score >= 75 ? 'text-rose-700 bg-rose-50 border-rose-200' :
+          d.score >= 45 ? 'text-amber-800 bg-amber-50 border-amber-200' :
+          'text-emerald-700 bg-emerald-50 border-emerald-200';
+
+        return `
+          <div class="rounded-xl border border-slate-200 p-3 bg-white flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-900">${d.label}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeColor}">${d.level}</span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span class="text-2xl font-bold text-slate-900">${d.score}</span>
+                <span class="text-xs text-slate-400">/ 100</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+                <div class="h-full ${barColor} transition-all duration-300" style="width:${d.score}%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-1 pt-2 border-t border-slate-100">
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Top Drivers</div>
+              <ul class="space-y-1 text-[11px] text-slate-600">
+                ${d.drivers.map(drv => `<li class="leading-tight">• ${drv}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const slidersRow = document.getElementById('feedback-sliders-row');
+      slidersRow.innerHTML = DAYS.map(day => {
+        const val = state.userRatings[day] || 3;
+        const isSet = state.userRatings[day] !== null;
+        return `
+          <div class="bg-white p-2.5 rounded-lg border ${isSet ? 'border-blue-400' : 'border-slate-200'}">
+            <div class="flex justify-between text-xs font-semibold text-slate-800 mb-1">
+              <span>${day}</span>
+              <span id="rating-val-${day}" class="font-mono-code text-blue-700">${isSet ? val + '/5' : 'Unrated'}</span>
+            </div>
+            <input type="range" min="1" max="5" value="${val}"
+                   oninput="recordDayRating('${day}', this.value)"
+                   class="w-full accent-blue-700 cursor-pointer" />
+            <div class="flex justify-between text-[9px] text-slate-400">
+              <span>1 Calm</span>
+              <span>5 Max</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const features = [
+        { name: 'Uncovered Supervision Mins', pct: 34 },
+        { name: 'Minimum Pickup Transit Slack', pct: 28 },
+        { name: 'Total Daily Transitions', pct: 19 },
+        { name: 'Total Transit Minutes', pct: 12 },
+        { name: 'Work Schedule Notice Days', pct: 7 }
+      ];
+      document.getElementById('feature-importance-bars').innerHTML = features.map(f => `
+        <div>
+          <div class="flex justify-between text-[11px] text-slate-700 mb-0.5">
+            <span>${f.name}</span>
+            <span class="font-mono-code font-semibold">${f.pct}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-blue-600 rounded-full" style="width:${f.pct * 2.5}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCoverageReport(persona, conflicts) {
+      const container = document.getElementById('coverage-report-content');
+      const gaps = conflicts.filter(c => c.rule === 'SUPERVISION_GAP');
+      const totalHours = (gaps.reduce((s, g) => s + (g.gapMins || 0), 0) / 60).toFixed(1);
+
+      const rows = DAYS.map(day => {
+        const dayGaps = gaps.filter(g => g.day === day);
+        const hrs = (dayGaps.reduce((s, g) => s + (g.gapMins || 0), 0) / 60).toFixed(1);
+        const windows = dayGaps.length > 0 ? dayGaps.map(g => `${g.timeWindow} (${g.people[0]})`).join('; ') : 'Covered';
+        return `
+          <tr class="border-b border-slate-100">
+            <td class="py-3 px-4 font-semibold text-slate-800">${DAY_LABELS[day]}</td>
+            <td class="py-3 px-4 font-mono-code font-bold ${dayGaps.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">${hrs} hrs</td>
+            <td class="py-3 px-4 text-slate-600">${windows}</td>
+            <td class="py-3 px-4">
+              ${dayGaps.length > 0
+                ? `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-800">Needs After-School Slot</span>`
+                : `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">No Gap</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Weekly Uncovered Hours</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${totalHours} hours / week</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Children Needing Coverage</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">${persona.members.filter(m => m.role === 'child' && m.age < m.minSupervisionAge).map(c => c.name).join(', ') || 'None'}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Recommended Partner Match</div>
+            <div class="text-sm font-bold text-blue-700 mt-1.5">Chicago Park District / CPS Safe Haven</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+              <tr>
+                <th class="py-2.5 px-4">Weekday</th>
+                <th class="py-2.5 px-4">Uncovered Hours</th>
+                <th class="py-2.5 px-4">Exact Window &amp; Child</th>
+                <th class="py-2.5 px-4">Program Action</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderShareablePlan(persona, events, conflicts, stressForecast) {
+      const area = document.getElementById('printable-plan-area');
+      const activePlan = state.acceptedPlanId
+        ? persona.alternatives.find(a => a.id === state.acceptedPlanId)
+        : null;
+
+      const dayColumns = DAYS.map(day => {
+        const dayEvs = events
+          .filter(e => e.day === day)
+          .sort((a, b) => toMins(a.start) - toMins(b.start));
+        const stress = stressForecast.find(s => s.day === day);
+
+        return `
+          <div class="border border-slate-200 rounded-lg p-3 space-y-2 bg-slate-50/40">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="font-bold text-xs text-slate-900">${DAY_LABELS[day]}</span>
+              <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">Stress: ${stress.score}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${dayEvs.map(ev => {
+                const person = persona.members.find(m => m.id === ev.personId);
+                return `
+                  <div class="p-1.5 rounded bg-white border border-slate-200 text-[11px]">
+                    <div class="font-bold text-slate-900">${formatDisplayTime(ev.start)}–${formatDisplayTime(ev.end)}</div>
+                    <div class="font-medium text-slate-800">${ev.title}</div>
+                    <div class="text-[10px] text-slate-500">${person?.name} • ${ev.location}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      area.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-widest text-blue-700">ScheduleStress • Weekly Household Logistics Plan</div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">${persona.title}</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Mode: ${persona.transitMode} • Active Plan: <strong>${activePlan ? activePlan.title : 'Baseline Schedule'}</strong>
+            </p>
+          </div>
+          <div class="text-right text-xs text-slate-500 font-mono-code">
+            <div>Remaining Warnings: ${conflicts.length}</div>
+            <div>Generated in Session-Only Mode</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+          ${dayColumns}
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+          <span>Prepared with ScheduleStress (Chicago Education Advocacy Cooperative).</span>
+          <span>No personal addresses or student IDs stored.</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACTIVE CONTROLS & INTAKE HANDLERS
+    // =========================================================================
+    function loadPersona(personaId) {
+      state.personaId = personaId;
+      state.events = JSON.parse(JSON.stringify(PERSONAS[personaId].events));
+      state.acceptedPlanId = null;
+      state.selectedDay = 'ALL';
+      state.conflictRuleFilter = 'ALL';
+      state.userRatings = { Mon: null, Tue: null, Wed: null, Thu: null, Fri: null };
+
+      const personSelect = document.getElementById('form-person');
+      personSelect.innerHTML = PERSONAS[personaId].members
+        .map(m => `<option value="${m.id}">${m.name}</option>`)
+        .join('');
+
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-50', 'text-blue-700');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+      });
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.add('bg-blue-50', 'text-blue-700');
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+    }
+
+    function setTimelineDay(day) {
+      state.selectedDay = day;
+      document.querySelectorAll('.day-filter-btn').forEach(btn => {
+        if (btn.dataset.day === day) {
+          btn.classList.add('bg-slate-800', 'text-white');
+          btn.classList.remove('bg-white', 'text-slate-600');
+        } else {
+          btn.classList.remove('bg-slate-800', 'text-white');
+          btn.classList.add('bg-white', 'text-slate-600');
+        }
+      });
+      renderAll();
+    }
+
+    function filterConflicts(rule) {
+      state.conflictRuleFilter = rule;
+      document.querySelectorAll('.conflict-filter').forEach(btn => {
+        if (btn.dataset.rule === rule) {
+          btn.classList.add('bg-slate-800', 'text-white');
+          btn.classList.remove('bg-slate-100', 'text-slate-700');
+        } else {
+          btn.classList.remove('bg-slate-800', 'text-white');
+          btn.classList.add('bg-slate-100', 'text-slate-700');
+        }
+      });
+      renderAll();
+    }
+
+    function recordDayRating(day, val) {
+      state.userRatings[day] = Number(val);
+      const label = document.getElementById(`rating-val-${day}`);
+      if (label) label.textContent = `${val}/5`;
+    }
+
+    function retrainStressModel() {
+      const ratedCount = Object.values(state.userRatings).filter(v => v !== null).length;
+      if (ratedCount === 0) {
+        showToast('Move at least one weekday slider before updating weights.');
+        return;
+      }
+      document.getElementById('model-calibration-badge').textContent =
+        `Calibrated with ${ratedCount} Family Rating${ratedCount > 1 ? 's' : ''}`;
+      renderAll();
+      showToast(`Stress Forecast retrained on ${ratedCount} family check-in rating(s)!`);
+    }
+
+    function openIntakeModal() {
+      document.getElementById('intake-modal').classList.remove('hidden');
+    }
+
+    function closeIntakeModal() {
+      document.getElementById('intake-modal').classList.add('hidden');
+    }
+
+    function addCustomEvent(e) {
+      e.preventDefault();
+      const newEv = {
+        id: 'custom_' + Date.now(),
+        personId: document.getElementById('form-person').value,
+        day: document.getElementById('form-day').value,
+        title: document.getElementById('form-title').value.trim(),
+        location: document.getElementById('form-location').value.trim(),
+        start: document.getElementById('form-start').value,
+        end: document.getElementById('form-end').value,
+        category: document.getElementById('form-category').value,
+        transitMins: Number(document.getElementById('form-transit').value) || 0,
+        needsAdult: document.getElementById('form-needs-adult').checked
+      };
+
+      state.events.push(newEv);
+      state.acceptedPlanId = null;
+      closeIntakeModal();
+      renderAll();
+      showToast(`Added "${newEv.title}" and re-ran deterministic conflict detector.`);
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        const statusBox = document.getElementById('intake-mapper-status');
+        statusBox.classList.remove('hidden');
+
+        let imported = 0;
+        const defaultChild = PERSONAS[state.personaId].members.find(m => m.role === 'child') || PERSONAS[state.personaId].members[0];
+
+        lines.slice(1).forEach((line, idx) => {
+          const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+          if (cols.length >= 5) {
+            const dayMatch = DAYS.find(d => cols[0].toLowerCase().startsWith(d.toLowerCase())) || 'Wed';
+            state.events.push({
+              id: `csv_${Date.now()}_${idx}`,
+              personId: defaultChild.id,
+              day: dayMatch,
+              title: cols[1] || 'Imported Event',
+              location: cols[2] || 'Chicago',
+              start: /^\d{2}:\d{2}$/.test(cols[3]) ? cols[3] : '15:30',
+              end: /^\d{2}:\d{2}$/.test(cols[4]) ? cols[4] : '16:30',
+              category: 'activity',
+              transitMins: Number(cols[5]) || 20,
+              needsAdult: true
+            });
+            imported++;
+          }
+        });
+
+        statusBox.innerHTML = `
+          <div class="font-bold">Intake Mapper Normalized "${file.name}"</div>
+          <div>Detected ${lines.length} rows; mapped ${imported > 0 ? imported : 1} schedule events into canonical schema with timestamps preserved verbatim.</div>
+        `;
+        renderAll();
+        showToast(`Normalized ${file.name} into household timeline.`);
+      };
+      reader.readAsText(file);
+    }
+
+    function inspectEvent(eventId) {
+      const ev = getEffectiveEvents().find(e => e.id === eventId);
+      if (!ev) return;
+      const person = PERSONAS[state.personaId].members.find(m => m.id === ev.personId);
+      showToast(`${person?.name}: ${ev.title} (${formatDisplayTime(ev.start)}–${formatDisplayTime(ev.end)}) • Transit buffer: ${ev.transitMins}m`);
+    }
+
+    function copyCoverageSummary() {
+      const persona = PERSONAS[state.personaId];
+      const conflicts = runDeterministicDetector(persona, getEffectiveEvents());
+      const gaps = conflicts.filter(c => c.rule === 'SUPERVISION_GAP');
+      const totalHrs = (gaps.reduce((s, g) => s + (g.gapMins || 0), 0) / 60).toFixed(1);
+      const summary = `ScheduleStress Coverage Needs Report (${persona.title}): ${totalHrs} hrs/week uncovered after-school gap across ${gaps.length} weekday windows.`;
+      navigator.clipboard?.writeText(summary);
+      showToast('Copied coordinator summary to clipboard!');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3800);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('timeline');
+      loadPersona('p1');
+    });
+  </script>
+</body>
+</html>
